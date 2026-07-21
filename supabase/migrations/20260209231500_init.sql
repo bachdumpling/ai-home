@@ -231,23 +231,23 @@ with check (bucket_id = 'ai-home-assets');
 insert into style_presets (name_vi, description_vi, prompt_template, prompt_version, active)
 values
   (
-    'Modern toi gian',
-    'Goi hien dai toi gian, sach se, trung tinh',
-    'Phong cach modern toi gian, duong net gon, mau trung tinh, toi uu cong nang cho can ho Viet Nam.',
+    'Modern tối giản',
+    'Gói hiện đại tối giản, sạch sẽ, trung tính',
+    'Phong cách modern tối giản, đường nét gọn, màu trung tính, tối ưu công năng cho căn hộ Việt Nam.',
     'v1',
     true
   ),
   (
-    'Japandi am ap',
-    'Ket hop Nhat Ban + Bac Au, nhieu chat lieu go sang',
-    'Phong cach japandi am ap, vat lieu go sang, bo cuc thong thoang, toi uu luu tru cho gia dinh tre.',
+    'Japandi ấm áp',
+    'Kết hợp Nhật Bản + Bắc Âu, nhiều chất liệu gỗ sáng',
+    'Phong cách japandi ấm áp, vật liệu gỗ sáng, bố cục thông thoáng, tối ưu lưu trữ cho gia đình trẻ.',
     'v1',
     true
   ),
   (
-    'Luxury nhe',
-    'Phong cach cao cap, mau dam nhat quan, vat lieu nhan nham',
-    'Phong cach luxury nhe, an toan thi cong, dung diem nhan den va vat lieu op trang tri co kiem soat.',
+    'Luxury nhẹ',
+    'Phong cách cao cấp, màu đậm nhất quán, vật liệu nhấn nhá',
+    'Phong cách luxury nhẹ, an toàn thi công, dùng điểm nhấn đèn và vật liệu ốp trang trí có kiểm soát.',
     'v1',
     true
   )
@@ -255,11 +255,11 @@ on conflict do nothing;
 
 insert into pricebook_items (code, label_vi, item_type, package_tier, price_value, metadata)
 values
-  ('basic', 'Goi Basic', 'tier_rate', 'basic', 2800000, '{}'),
-  ('standard', 'Goi Standard', 'tier_rate', 'standard', 3300000, '{}'),
-  ('premium', 'Goi Premium', 'tier_rate', 'premium', 4200000, '{}'),
-  ('curtain', 'Rem cua', 'addon', null, 15000000, '{}'),
-  ('island-kitchen', 'Dao bep', 'addon', null, 12000000, '{}'),
+  ('basic', 'Gói Basic', 'tier_rate', 'basic', 2800000, '{}'),
+  ('standard', 'Gói Standard', 'tier_rate', 'standard', 3300000, '{}'),
+  ('premium', 'Gói Premium', 'tier_rate', 'premium', 4200000, '{}'),
+  ('curtain', 'Rèm cửa', 'addon', null, 15000000, '{}'),
+  ('island-kitchen', 'Đảo bếp', 'addon', null, 12000000, '{}'),
   ('glass-partition', 'Vach kinh ngan', 'addon', null, 10000000, '{}')
 on conflict (code) do update
 set

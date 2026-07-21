@@ -2,14 +2,18 @@ import { getEnv } from "@/lib/env";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 function parseDataUrl(dataUrl: string): { mimeType: string; data: Buffer } {
-  const match = dataUrl.match(/^data:(.*?);base64,(.*)$/);
+  const match = dataUrl.match(/^data:([^;,]+)(;base64)?,(.*)$/s);
   if (!match) {
     throw new Error("Invalid data URL");
   }
 
+  const mimeType = match[1];
+  const isBase64 = Boolean(match[2]);
+  const payload = match[3];
+
   return {
-    mimeType: match[1],
-    data: Buffer.from(match[2], "base64")
+    mimeType,
+    data: isBase64 ? Buffer.from(payload, "base64") : Buffer.from(decodeURIComponent(payload), "utf8")
   };
 }
 

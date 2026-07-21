@@ -28,11 +28,11 @@ const DEFAULT_STYLE_FORM: StyleForm = {
 const DEFAULT_PRICEBOOK_JSON = JSON.stringify(
   {
     items: [
-      { code: "basic", labelVi: "Goi Basic", itemType: "tier_rate", packageTier: "basic", priceValue: 2800000 },
-      { code: "standard", labelVi: "Goi Standard", itemType: "tier_rate", packageTier: "standard", priceValue: 3300000 },
-      { code: "premium", labelVi: "Goi Premium", itemType: "tier_rate", packageTier: "premium", priceValue: 4200000 },
-      { code: "curtain", labelVi: "Rem cua", itemType: "addon", packageTier: null, priceValue: 15000000 },
-      { code: "island-kitchen", labelVi: "Dao bep", itemType: "addon", packageTier: null, priceValue: 12000000 }
+      { code: "basic", labelVi: "Gói Basic", itemType: "tier_rate", packageTier: "basic", priceValue: 2800000 },
+      { code: "standard", labelVi: "Gói Standard", itemType: "tier_rate", packageTier: "standard", priceValue: 3300000 },
+      { code: "premium", labelVi: "Gói Premium", itemType: "tier_rate", packageTier: "premium", priceValue: 4200000 },
+      { code: "curtain", labelVi: "Rèm cửa", itemType: "addon", packageTier: null, priceValue: 15000000 },
+      { code: "island-kitchen", labelVi: "Đảo bếp", itemType: "addon", packageTier: null, priceValue: 12000000 }
     ]
   },
   null,
@@ -70,7 +70,7 @@ export function AdminPageClient() {
       setStyles(stylesData);
       setPricebook(pricebookData);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Khong the tai admin data");
+      setError(err instanceof Error ? err.message : "Không thể tải admin data");
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ export function AdminPageClient() {
       setError(null);
 
       if (!styleForm.nameVi.trim() || !styleForm.promptTemplate.trim()) {
-        throw new Error("Nhap ten style va prompt template");
+        throw new Error("Nhập tên style và prompt template");
       }
 
       await apiUpsertStyle({
@@ -99,7 +99,7 @@ export function AdminPageClient() {
       setStyleForm(DEFAULT_STYLE_FORM);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Khong the luu style");
+      setError(err instanceof Error ? err.message : "Không thể lưu style");
     } finally {
       setSavingStyle(false);
     }
@@ -122,26 +122,26 @@ export function AdminPageClient() {
       };
 
       if (!parsed.items?.length) {
-        throw new Error("Pricebook JSON can phai co items");
+        throw new Error("Pricebook JSON cần phải có items");
       }
 
       await apiImportPricebook({ items: parsed.items });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Khong the import pricebook");
+      setError(err instanceof Error ? err.message : "Không thể import pricebook");
     } finally {
       setSavingPricebook(false);
     }
   }
 
   return (
-    <MobileShell title="Admin catalog" subtitle="Quan ly style presets + pricebook cho bao gia nhanh">
+    <MobileShell title="Admin catalog" subtitle="Quản lý style presets + pricebook cho báo giá nhanh">
       {error ? <p className="mb-3 text-sm text-destructive">{error}</p> : null}
 
       {loading ? (
         <Card>
           <CardContent>
-            <p className="text-sm text-muted-foreground">Dang tai du lieu admin...</p>
+            <p className="text-sm text-muted-foreground">Đang tải dữ liệu admin...</p>
           </CardContent>
         </Card>
       ) : (
@@ -150,21 +150,21 @@ export function AdminPageClient() {
             <CardHeader>
               <CardTitle>Style presets</CardTitle>
               <CardDescription>
-                Tao style de sales co the chon nhanh. Prompt template duoc version hoa.
+                Tạo style để sales có thể chọn nhanh. Prompt template được version hóa.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <FieldGroup>
                 <Field>
-                  <FieldLabel>Ten style</FieldLabel>
+                  <FieldLabel>Tên style</FieldLabel>
                   <Input
                     value={styleForm.nameVi}
                     onChange={(event) => setStyleForm((current) => ({ ...current, nameVi: event.target.value }))}
-                    placeholder="VD: Japandi sang"
+                    placeholder="VD: Japandi sáng"
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>Mo ta ngan</FieldLabel>
+                  <FieldLabel>Mô tả ngắn</FieldLabel>
                   <Input
                     value={styleForm.descriptionVi}
                     onChange={(event) => setStyleForm((current) => ({ ...current, descriptionVi: event.target.value }))}
@@ -183,15 +183,15 @@ export function AdminPageClient() {
                     className="min-h-28"
                     value={styleForm.promptTemplate}
                     onChange={(event) => setStyleForm((current) => ({ ...current, promptTemplate: event.target.value }))}
-                    placeholder="Mo ta vat lieu, palette mau, anh sang, bo cuc..."
+                    placeholder="Mô tả vật liệu, palette màu, ánh sáng, bố cục..."
                   />
                 </Field>
               </FieldGroup>
 
               <div className="mt-4 space-y-2 rounded-lg border p-3">
-                <p className="text-sm font-medium">Presets hien co</p>
+                <p className="text-sm font-medium">Presets hiện có</p>
                 {styles.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Chua co style nao. Tao 3 style launch catalog o day.</p>
+                  <p className="text-sm text-muted-foreground">Chưa có style nào. Tạo 3 style launch catalog ở đây.</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {styles.map((style) => (
@@ -205,7 +205,7 @@ export function AdminPageClient() {
             </CardContent>
             <CardFooter className="justify-end">
               <Button disabled={savingStyle} onClick={handleCreateStyle}>
-                {savingStyle ? "Dang luu..." : "Luu style preset"}
+                {savingStyle ? "Đang lưu..." : "Lưu style preset"}
               </Button>
             </CardFooter>
           </Card>
@@ -214,7 +214,7 @@ export function AdminPageClient() {
             <CardHeader>
               <CardTitle>Pricebook import</CardTitle>
               <CardDescription>
-                Import JSON de cap nhat gia tier va add-ons. Bao gia nhanh se doc truc tiep bang nay.
+                Import JSON để cập nhật giá tier và add-ons. Báo giá nhanh sẽ đọc trực tiếp bảng này.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -230,14 +230,14 @@ export function AdminPageClient() {
                       <TableHead>Code</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Tier</TableHead>
-                      <TableHead>Gia</TableHead>
+                      <TableHead>Giá</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {pricebook.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="text-muted-foreground">
-                          Chua co du lieu pricebook.
+                          Chưa có dữ liệu pricebook.
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -254,11 +254,11 @@ export function AdminPageClient() {
                 </Table>
               </div>
 
-              <p className="mt-3 text-xs text-muted-foreground">Tong item: {pricebook.length} | Add-ons: {addonCount}</p>
+              <p className="mt-3 text-xs text-muted-foreground">Tổng item: {pricebook.length} | Add-ons: {addonCount}</p>
             </CardContent>
             <CardFooter className="justify-end">
               <Button disabled={savingPricebook} onClick={handleImportPricebook}>
-                {savingPricebook ? "Dang import..." : "Import pricebook"}
+                {savingPricebook ? "Đang import..." : "Import pricebook"}
               </Button>
             </CardFooter>
           </Card>

@@ -56,9 +56,9 @@ Optional:
 - `SUPABASE_STORAGE_BUCKET` (default: `ai-home-assets`)
 - `MODEL_TEXT_EXTRACTION`
 - `MODEL_VISION_EXTRACTION`
-- `MODEL_IMAGE_GENERATION`
+- `MODEL_IMAGE_GENERATION` (supports comma-separated fallback list, e.g. `gemini-3-pro-image-preview,gemini-2.5-flash-image`)
 - `MAX_GENERATIONS_PER_PROJECT`
-- `GENERATE_IMAGE_MOCK=true` (recommended for cheap MVP mode)
+- `GENERATE_IMAGE_MOCK=false` (set `true` only when you intentionally want placeholder mock renders)
 
 ## Database Setup (Supabase)
 

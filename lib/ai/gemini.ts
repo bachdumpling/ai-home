@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getEnv } from "@/lib/env";
+import { resolveAssetUrl } from "@/lib/services/storage";
 import {
   DEFAULT_LEAD_BRIEF,
   ROOM_TYPES,
@@ -147,11 +148,11 @@ export async function parseChatToBrief(input: {
   const env = getEnv();
   const fallback = heuristicDraft(input.chatText);
   const screenshotHint = input.screenshotUrls?.length
-    ? "Luu y: V1 chi xu ly text chinh, screenshot duoc luu de sales tham khao thu cong."
+    ? "Lưu ý: V1 chỉ xử lý text chính, screenshot được lưu để sales tham khảo thủ công."
     : "";
 
   const prompt = `
-Ban la tro ly trich xuat thong tin lead noi that (thi truong Viet Nam). Tra ve JSON hop le, KHONG markdown.
+Bạn là trợ lý trích xuất thông tin lead nội thất (thị trường Việt Nam). Trả về JSON hợp lệ, KHÔNG markdown.
 
 Schema:
 {
@@ -172,7 +173,7 @@ Schema:
   "notes": ["..."]
 }
 
-Text hoi thoai:
+Text hội thoại:
 ${input.chatText}
 ${screenshotHint}
 `;
@@ -197,7 +198,7 @@ ${screenshotHint}
     draft,
     missingQuestions,
     confidenceScore,
-    notes: generated?.notes?.length ? generated.notes : ["Da phan tich theo text dau vao", "Sales can xac nhan lai truoc khi gui bao gia"]
+    notes: generated?.notes?.length ? generated.notes : ["Đã phân tích theo text đầu vào", "Sales cần xác nhận lại trước khi gửi báo giá"]
   };
 }
 
@@ -209,7 +210,7 @@ export async function parseFloorplanToHints(input: {
   const fallback = heuristicDraft(input.floorplanText);
 
   const prompt = `
-Ban la tro ly doc thong tin tu mo ta mat bang can ho. Tra ve JSON dung schema nhu sau:
+Bạn là trợ lý đọc thông tin từ mô tả mặt bằng căn hộ. Trả về JSON đúng schema như sau:
 {
   "draft": {
     "clientName": "",
@@ -230,7 +231,7 @@ Ban la tro ly doc thong tin tu mo ta mat bang can ho. Tra ve JSON dung schema nh
 
 Floorplan text:
 ${input.floorplanText}
-Image refs (neu co): ${(input.floorplanImageUrls ?? []).join(", ")}
+Image refs (nếu có): ${(input.floorplanImageUrls ?? []).join(", ")}
 `;
 
   const generated = await generateJson<{ draft: LeadBriefDraft; confidenceScore: number; notes: string[] }>(
@@ -252,8 +253,179 @@ Image refs (neu co): ${(input.floorplanImageUrls ?? []).join(", ")}
     draft,
     missingQuestions,
     confidenceScore: clamp(generated?.confidenceScore ?? 0.6, 0.3, 0.98),
-    notes: generated?.notes?.length ? generated.notes : ["Phan tich floorplan dang o che do heuristic", "Can xac nhan lai ma can va dien tich"]
+    notes: generated?.notes?.length ? generated.notes : ["Phân tích floorplan đang ở chế độ heuristic", "Cần xác nhận lại mã căn và diện tích"]
   };
+}
+
+const MAX_REFERENCE_IMAGES = 6;
+const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
+
+type GeminiImagePart = {
+  inlineData: {
+    mimeType: string;
+    data: string;
+  };
+};
+
+function parseDataUrl(dataUrl: string): GeminiImagePart | null {
+  const match = dataUrl.match(/^data:([^;,]+)(;base64)?,(.*)$/s);
+  if (!match) {
+    return null;
+  }
+
+  const mimeType = match[1];
+  const isBase64 = Boolean(match[2]);
+  const payload = match[3];
+
+  return {
+    inlineData: {
+      mimeType,
+      data: isBase64 ? payload : Buffer.from(decodeURIComponent(payload), "utf8").toString("base64")
+    }
+  };
+}
+
+async function loadReferenceImagePart(assetRefOrUrl: string): Promise<GeminiImagePart | null> {
+  const resolvedUrl = await resolveAssetUrl(assetRefOrUrl, 24 * 3600);
+  if (!resolvedUrl) {
+    return null;
+  }
+
+  if (resolvedUrl.startsWith("data:")) {
+    return parseDataUrl(resolvedUrl);
+  }
+
+  try {
+    const response = await fetch(resolvedUrl, { cache: "no-store" });
+    if (!response.ok) {
+      return null;
+    }
+
+    const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
+    if (!mimeType.startsWith("image/")) {
+      return null;
+    }
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_REFERENCE_IMAGE_BYTES) {
+      return null;
+    }
+
+    return {
+      inlineData: {
+        mimeType,
+        data: Buffer.from(bytes).toString("base64")
+      }
+    };
+  } catch {
+    return null;
+  }
+}
+
+interface GeminiGenerateContentResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: string;
+        inlineData?: {
+          mimeType?: string;
+          data?: string;
+        };
+      }>;
+    };
+  }>;
+  promptFeedback?: {
+    blockReason?: string;
+  };
+  error?: {
+    message?: string;
+  };
+}
+
+function extractGeneratedImage(response: GeminiGenerateContentResponse): string | null {
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  for (const part of parts) {
+    const inlineData = part.inlineData;
+    if (!inlineData?.data || !inlineData.mimeType?.startsWith("image/")) {
+      continue;
+    }
+
+    return `data:${inlineData.mimeType};base64,${inlineData.data}`;
+  }
+
+  return null;
+}
+
+function extractGeneratedText(response: GeminiGenerateContentResponse): string {
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .map((part) => part.text?.trim() ?? "")
+    .filter(Boolean)
+    .join(" ");
+}
+
+async function generateImageWithGeminiApi(input: {
+  prompt: string;
+  model: string;
+  apiKey: string;
+  referenceParts: GeminiImagePart[];
+}): Promise<string> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(input.model)}:generateContent?key=${encodeURIComponent(input.apiKey)}`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: input.prompt }, ...input.referenceParts]
+        }
+      ],
+      generationConfig: {
+        responseModalities: ["TEXT", "IMAGE"]
+      }
+    })
+  });
+
+  const rawText = await response.text();
+  let payload: GeminiGenerateContentResponse | null = null;
+  try {
+    payload = JSON.parse(rawText) as GeminiGenerateContentResponse;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const message = payload?.error?.message || rawText.slice(0, 240) || "Unknown image generation error";
+    throw new Error(`Gemini image request failed (${response.status}): ${message}`);
+  }
+
+  if (!payload) {
+    throw new Error("Gemini image request returned non-JSON response.");
+  }
+
+  const image = extractGeneratedImage(payload);
+  if (!image) {
+    const details = [payload.error?.message, extractGeneratedText(payload), payload.promptFeedback?.blockReason]
+      .filter(Boolean)
+      .join(" | ");
+    throw new Error(`Gemini returned no image data${details ? `: ${details}` : ""}`);
+  }
+
+  return image;
+}
+
+function parseImageModelCandidates(raw: string): string[] {
+  return Array.from(
+    new Set(
+      raw
+        .split(/,|\n/)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    )
+  );
 }
 
 function buildMockRenderSvg(roomType: RoomType, styleLabel: string, variant: number): string {
@@ -270,7 +442,7 @@ function buildMockRenderSvg(roomType: RoomType, styleLabel: string, variant: num
 <text x='120' y='390' font-size='24' font-family='Arial' fill='#6b7280'>Low-cost mock image fallback</text>
 </svg>`;
 
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
 }
 
 export async function generateRoomConceptImages(input: {
@@ -278,6 +450,7 @@ export async function generateRoomConceptImages(input: {
   styleProfile: StyleProfile;
   stylePrompt: string;
   floorplanDigest: string;
+  floorplanImageUrls?: string[];
   lowResOnly?: boolean;
 }): Promise<string[]> {
   const env = getEnv();
@@ -287,48 +460,71 @@ export async function generateRoomConceptImages(input: {
     return [buildMockRenderSvg(input.roomType, styleLabel, 1), buildMockRenderSvg(input.roomType, styleLabel, 2)];
   }
 
-  const client = getClient();
-  if (!client) {
-    return [buildMockRenderSvg(input.roomType, styleLabel, 1), buildMockRenderSvg(input.roomType, styleLabel, 2)];
+  if (!env.GOOGLE_API_KEY) {
+    throw new Error("GOOGLE_API_KEY is missing. Set GOOGLE_API_KEY to generate real renders.");
+  }
+  const modelCandidates = parseImageModelCandidates(env.MODEL_IMAGE_GENERATION);
+  if (modelCandidates.length === 0) {
+    throw new Error("MODEL_IMAGE_GENERATION is empty. Set at least one Gemini image model.");
   }
 
-  try {
-    const model = client.getGenerativeModel({ model: env.MODEL_IMAGE_GENERATION });
-    const prompt = `
-Tao 2 phuong an concept noi that cho phong ${input.roomType}.
-Phong cach: ${input.stylePrompt}
-Dieu chinh them: ${input.styleProfile.freeTextEdits}
-Rang buoc can tranh: ${input.styleProfile.negativeConstraints}
+  const referenceSources = Array.from(
+    new Set([
+      ...(input.floorplanImageUrls ?? []),
+      ...(input.styleProfile.referenceImageUrls ?? [])
+    ])
+  ).slice(0, MAX_REFERENCE_IMAGES);
+
+  const referenceParts = (
+    await Promise.all(referenceSources.map((source) => loadReferenceImagePart(source)))
+  ).filter((part): part is GeminiImagePart => Boolean(part));
+
+  const promptBase = `
+Tạo 2 phương án concept nội thất cho phòng ${input.roomType}.
+Phong cách: ${input.stylePrompt}
+Điều chỉnh thêm: ${input.styleProfile.freeTextEdits}
+Ràng buộc cần tránh: ${input.styleProfile.negativeConstraints}
 Floorplan digest: ${input.floorplanDigest}
-Do uu tien: ${input.lowResOnly ? "ban nhap nhanh" : "chi tiet hon"}
+Số ảnh tham chiếu hợp lệ: ${referenceParts.length}
+Độ ưu tiên: ${input.lowResOnly ? "bản nháp nhanh" : "chi tiết hơn"}
+Yêu cầu:
+- Ảnh phải là không gian nội thất thực tế, không chứa text overlay/watermark.
+- Nếu có ảnh tham chiếu, bám sát bố cục căn hộ và tông vật liệu trong ảnh tham chiếu.
 `;
 
-    const result = await model.generateContent(prompt);
-    const response = result.response;
-    const parts = response.candidates?.[0]?.content?.parts ?? [];
-    const imageParts = parts
-      .map((part) => {
-        const inlineData = (part as { inlineData?: { mimeType?: string; data?: string } }).inlineData;
-        if (!inlineData?.data || !inlineData.mimeType?.startsWith("image/")) {
-          return null;
-        }
+  const outputs: string[] = [];
+  for (const variant of [1, 2]) {
+    const prompt = `${promptBase}\nVariant ${variant}: khác nhau rõ ở phối màu, ánh sáng hoặc góc camera.`;
+    let generatedImage: string | null = null;
+    const errors: string[] = [];
 
-        return `data:${inlineData.mimeType};base64,${inlineData.data}`;
-      })
-      .filter((item): item is string => Boolean(item));
-
-    if (imageParts.length >= 2) {
-      return imageParts.slice(0, 2);
+    for (const model of modelCandidates) {
+      try {
+        generatedImage = await generateImageWithGeminiApi({
+          prompt,
+          model,
+          apiKey: env.GOOGLE_API_KEY,
+          referenceParts
+        });
+        break;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        errors.push(`${model}: ${message}`);
+      }
     }
 
-    if (imageParts.length === 1) {
-      return [imageParts[0], buildMockRenderSvg(input.roomType, styleLabel, 2)];
+    if (!generatedImage) {
+      throw new Error(`Image generation failed for variant ${variant}. ${errors.join(" || ")}`);
     }
-  } catch {
-    // fall back to deterministic SVG output
+
+    outputs.push(generatedImage);
   }
 
-  return [buildMockRenderSvg(input.roomType, styleLabel, 1), buildMockRenderSvg(input.roomType, styleLabel, 2)];
+  if (outputs.length !== 2) {
+    throw new Error("Image generation did not return 2 variants.");
+  }
+
+  return outputs;
 }
 
 export function validateRoomTypes(roomTypes: RoomType[]): RoomType[] {

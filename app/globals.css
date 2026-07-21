@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @tailwind base;
@@ -15,6 +16,7 @@ body {
 
 @layer base {
   :root {
+    --font-sans: "Be Vietnam Pro", sans-serif;
     --background: oklch(1 0 0);
     --foreground: oklch(0.141 0.005 285.823);
     --card: oklch(1 0 0);
@@ -82,7 +84,7 @@ body {
     --sidebar-ring: oklch(0.552 0.016 285.938);
   }
   .theme {
-    --font-sans: var(--font-sans);
+    --font-sans: "Be Vietnam Pro", sans-serif;
   }
   * {
     @apply border-border;
@@ -90,5 +92,6 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    font-family: "Be Vietnam Pro", sans-serif;
   }
 }

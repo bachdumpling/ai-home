@@ -27,7 +27,7 @@ export function ProjectsPageClient() {
       const data = await apiListProjects();
       setProjects(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Khong the tai danh sach du an");
+      setError(err instanceof Error ? err.message : "Không thể tải danh sách dự án");
     } finally {
       setLoading(false);
     }
@@ -39,7 +39,7 @@ export function ProjectsPageClient() {
 
   async function handleCreateProject() {
     if (!projectName.trim()) {
-      setError("Nhap ten du an truoc khi tao");
+      setError("Nhập tên dự án trước khi tạo");
       return;
     }
 
@@ -56,36 +56,36 @@ export function ProjectsPageClient() {
       setProjectName("");
       setClientName("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Khong the tao project");
+      setError(err instanceof Error ? err.message : "Không thể tạo project");
     } finally {
       setCreating(false);
     }
   }
 
   return (
-    <MobileShell title="Danh sach du an" subtitle="Tao lead nhanh va vao workspace de xu ly de xuat">
+    <MobileShell title="Danh sách dự án" subtitle="Tạo lead nhanh và vào workspace để xử lý đề xuất">
       <div className="grid gap-4 md:grid-cols-[340px_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Tao project moi</CardTitle>
-            <CardDescription>Nhap thong tin toi thieu de bat dau quy trinh AI proposal.</CardDescription>
+            <CardTitle>Tạo project mới</CardTitle>
+            <CardDescription>Nhập thông tin tối thiểu để bắt đầu quy trình AI proposal.</CardDescription>
           </CardHeader>
           <CardContent>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="projectName">Ten du an</FieldLabel>
+                <FieldLabel htmlFor="projectName">Tên dự án</FieldLabel>
                 <Input
                   id="projectName"
-                  placeholder="VD: Sky Forest - can SF2"
+                  placeholder="VD: Sky Forest - căn SF2"
                   value={projectName}
                   onChange={(event) => setProjectName(event.target.value)}
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="clientName">Ten khach hang (tuy chon)</FieldLabel>
+                <FieldLabel htmlFor="clientName">Tên khách hàng (tùy chọn)</FieldLabel>
                 <Input
                   id="clientName"
-                  placeholder="VD: Anh Phuc"
+                  placeholder="VD: Anh Phúc"
                   value={clientName}
                   onChange={(event) => setClientName(event.target.value)}
                 />
@@ -95,7 +95,7 @@ export function ProjectsPageClient() {
           </CardContent>
           <CardFooter className="flex justify-end">
             <Button disabled={creating} onClick={handleCreateProject}>
-              {creating ? "Dang tao..." : "Tao project"}
+              {creating ? "Đang tạo..." : "Tạo project"}
             </Button>
           </CardFooter>
         </Card>
@@ -103,7 +103,7 @@ export function ProjectsPageClient() {
         <Card>
           <CardHeader>
             <CardTitle>Pipeline</CardTitle>
-            <CardDescription>Mo tung project de parse intake, render concept, bao gia nhanh va xuat PDF.</CardDescription>
+            <CardDescription>Mở từng project để parse intake, render concept, báo giá nhanh và xuất PDF.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {loading ? (
@@ -113,7 +113,7 @@ export function ProjectsPageClient() {
                 <Skeleton className="h-16 w-full" />
               </div>
             ) : projects.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Chua co project. Tao project dau tien de bat dau.</p>
+              <p className="text-sm text-muted-foreground">Chưa có project. Tạo project đầu tiên để bắt đầu.</p>
             ) : (
               projects.map((project) => (
                 <div
@@ -124,14 +124,14 @@ export function ProjectsPageClient() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{project.projectName}</p>
                       <p className="mt-1 truncate text-xs text-muted-foreground">
-                        {project.clientName || "Khach chua xac dinh"}
+                        {project.clientName || "Khách chưa xác định"}
                       </p>
                     </div>
                     <Badge variant="outline">{project.status || "new"}</Badge>
                   </div>
                   <div className="mt-3 flex justify-end">
-                    <Button render={<Link href={`/projects/${project.id}`} />} size="sm" variant="outline">
-                      Mo workspace
+                    <Button nativeButton={false} render={<Link href={`/projects/${project.id}`} />} size="sm" variant="outline">
+                      Mở workspace
                     </Button>
                   </div>
                 </div>

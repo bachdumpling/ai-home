@@ -114,7 +114,7 @@ export const DEFAULT_LEAD_BRIEF: LeadBriefDraft = {
 };
 
 export const DEFAULT_EXCLUSIONS: string[] = [
-  "Chua bao gom thiet bi dien tu (bep tu, hut mui, TV, tu lanh, may giat)",
-  "Chua bao gom thay doi ket cau xay dung",
-  "Chua bao gom phi van chuyen dac biet ngoai khu vuc noi thanh"
+  "Chưa bao gồm thiết bị điện tử (bếp từ, hút mùi, TV, tủ lạnh, máy giặt)",
+  "Chưa bao gồm thay đổi kết cấu xây dựng",
+  "Chưa bao gồm phí vận chuyển đặc biệt ngoài khu vực nội thành"
 ];

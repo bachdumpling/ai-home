@@ -20,7 +20,7 @@ export async function generateProposalForProject(input: {
 }) {
   const project = await getProject(input.projectId);
   if (!project) {
-    throw new Error("Project not found");
+    throw new Error("Không tìm thấy project");
   }
 
   const [brief, allScenarios, quoteFromId, latestQuote] = await Promise.all([
@@ -31,7 +31,7 @@ export async function generateProposalForProject(input: {
   ]);
 
   if (!brief) {
-    throw new Error("Lead brief is required before generating proposal");
+    throw new Error("Cần xác nhận lead brief trước khi tạo proposal");
   }
 
   const scenarios = input.scenarioIds?.length
@@ -39,12 +39,12 @@ export async function generateProposalForProject(input: {
     : allScenarios;
 
   if (!scenarios.length) {
-    throw new Error("At least one room scenario is required");
+    throw new Error("Cần ít nhất một room scenario để tạo proposal");
   }
 
   const quote = quoteFromId ?? latestQuote;
   if (!quote) {
-    throw new Error("Quick estimate is required before generating proposal");
+    throw new Error("Cần tạo quick estimate trước khi generate proposal");
   }
 
   const jobId = await createGenerationJob({

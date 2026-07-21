@@ -14,19 +14,20 @@ export default function HomePage() {
             </Badge>
             <CardTitle className="text-2xl sm:text-3xl">AI Interior Proposal Engine</CardTitle>
             <CardDescription className="text-indigo-100">
-              Tu chat Zalo + floor plan den render concept + quick quote + PDF proposal trong mot workspace.
+              Từ chat Zalo + floor plan đến render concept + quick quote + PDF proposal trong một workspace.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button render={<Link href="/projects" />} variant="secondary">
-              Bat dau voi Projects
+            <Button nativeButton={false} render={<Link href="/projects" />} variant="secondary">
+              Bắt đầu với Projects
             </Button>
             <Button
+              nativeButton={false}
               render={<Link href="/admin" />}
               variant="outline"
               className="border-white/40 text-white hover:bg-white/10"
             >
-              Quan ly Style va Pricebook
+              Quản lý Style và Pricebook
             </Button>
           </CardContent>
         </Card>
@@ -35,7 +36,7 @@ export default function HomePage() {
           <Card>
             <CardHeader>
               <CardTitle>1. Intake AI</CardTitle>
-              <CardDescription>Parse chat + floorplan, tao missing-question checklist.</CardDescription>
+              <CardDescription>Parse chat + floorplan, tạo missing-question checklist.</CardDescription>
             </CardHeader>
           </Card>
           <Card>
@@ -47,7 +48,7 @@ export default function HomePage() {
           <Card>
             <CardHeader>
               <CardTitle>3. Proposal Export</CardTitle>
-              <CardDescription>Tinh quote nhanh va xuat PDF de sales tai ve gui thu cong.</CardDescription>
+              <CardDescription>Tính quote nhanh và xuất PDF để sales tải về gửi thủ công.</CardDescription>
             </CardHeader>
           </Card>
         </div>

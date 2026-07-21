@@ -1,5 +1,5 @@
 import { ok, parseJson, toApiError } from "@/lib/api";
-import { upsertLeadBrief, saveAuditLog } from "@/lib/services/db";
+import { saveAuditLog, updateProjectStatus, upsertLeadBrief } from "@/lib/services/db";
 import { confirmBriefSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
@@ -17,6 +17,8 @@ export async function POST(request: Request) {
         budgetRange: brief.budgetRange
       }
     });
+
+    await updateProjectStatus(payload.projectId, "style");
 
     return ok(brief);
   } catch (error) {

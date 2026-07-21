@@ -16,7 +16,7 @@ export function MobileShell({
 }) {
   return (
     <main className="min-h-screen bg-background">
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto w-full max-w-7xl">
         <header className="sticky top-0 z-20 border-b bg-background/95 px-3 py-3 backdrop-blur sm:px-4">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
@@ -30,11 +30,11 @@ export function MobileShell({
             {rightSlot}
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <Button render={<Link href="/projects" />} variant="outline" size="sm">
-              Projects
+            <Button nativeButton={false} render={<Link href="/projects" />} variant="outline" size="sm">
+              Dự án
             </Button>
-            <Button render={<Link href="/admin" />} variant="outline" size="sm">
-              Admin
+            <Button nativeButton={false} render={<Link href="/admin" />} variant="outline" size="sm">
+              Quản trị
             </Button>
           </div>
         </header>

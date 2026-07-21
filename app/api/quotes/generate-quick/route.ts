@@ -1,5 +1,5 @@
 import { ok, parseJson, toApiError } from "@/lib/api";
-import { createQuoteEstimate, getLeadBrief, listPricebookItems, saveAuditLog } from "@/lib/services/db";
+import { createQuoteEstimate, getLeadBrief, listPricebookItems, saveAuditLog, updateProjectStatus } from "@/lib/services/db";
 import { calculateQuickEstimate } from "@/lib/services/quote";
 import { generateQuoteSchema } from "@/lib/validators";
 
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     const [brief, pricebookItems] = await Promise.all([getLeadBrief(payload.projectId), listPricebookItems()]);
 
     if (!brief || !brief.areaM2) {
-      throw new Error("Can xac nhan lead brief va dien tich truoc khi tao bao gia nhanh");
+      throw new Error("Cần xác nhận lead brief và diện tích trước khi tạo báo giá nhanh");
     }
 
     const estimate = calculateQuickEstimate({
@@ -32,6 +32,8 @@ export async function POST(request: Request) {
         subtotal: saved.subtotal
       }
     });
+
+    await updateProjectStatus(payload.projectId, "proposal");
 
     return ok(saved);
   } catch (error) {

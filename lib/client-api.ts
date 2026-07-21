@@ -44,6 +44,14 @@ export interface ProjectDetailResponse {
   proposal: ProposalDocument | null;
 }
 
+export interface UploadProjectImageResponse {
+  assetRef: string;
+  url: string;
+  contentType: string;
+  size: number;
+  fileName: string;
+}
+
 export function apiCreateProject(input: {
   projectName: string;
   clientName?: string;
@@ -61,6 +69,31 @@ export function apiListProjects() {
 
 export function apiGetProject(projectId: string) {
   return request<ProjectDetailResponse>(`/api/projects/${projectId}`);
+}
+
+export async function apiUploadProjectImage(input: {
+  projectId: string;
+  file: File;
+  purpose?: "chat_screenshot" | "floorplan" | "style_reference";
+}): Promise<UploadProjectImageResponse> {
+  const formData = new FormData();
+  formData.set("file", input.file);
+
+  if (input.purpose) {
+    formData.set("purpose", input.purpose);
+  }
+
+  const response = await fetch(`/api/projects/${input.projectId}/uploads`, {
+    method: "POST",
+    body: formData
+  });
+
+  const payload = (await response.json()) as ApiEnvelope<UploadProjectImageResponse>;
+  if (!response.ok || !payload.ok || payload.data === undefined) {
+    throw new Error(payload.error?.message || "Upload failed");
+  }
+
+  return payload.data;
 }
 
 export function apiParseChat(input: {

@@ -97,6 +97,21 @@ export async function getProject(projectId: string): Promise<ProjectRecord | nul
   };
 }
 
+export async function updateProjectStatus(projectId: string, status: string): Promise<void> {
+  const db = requireDb();
+  const { error } = await db
+    .from("projects")
+    .update({
+      status,
+      updated_at: nowIso()
+    })
+    .eq("id", projectId);
+
+  if (error) {
+    throw error;
+  }
+}
+
 export async function saveIntakeArtifact(input: {
   projectId: string;
   artifactType: "chat" | "floorplan";
@@ -116,6 +131,32 @@ export async function saveIntakeArtifact(input: {
   if (error) {
     throw error;
   }
+}
+
+export async function listIntakeArtifactUrls(projectId: string, artifactType?: "chat" | "floorplan"): Promise<string[]> {
+  const db = requireDb();
+  let query = db
+    .from("intake_artifacts")
+    .select("raw_urls")
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (artifactType) {
+    query = query.eq("artifact_type", artifactType);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw error;
+  }
+
+  const urls = (data ?? []).flatMap((row) => {
+    const rawUrls = row.raw_urls;
+    return Array.isArray(rawUrls) ? rawUrls.map((item) => String(item)).filter(Boolean) : [];
+  });
+
+  return Array.from(new Set(urls));
 }
 
 export async function upsertLeadBrief(projectId: string, draft: LeadBriefDraft): Promise<LeadBriefDraft> {

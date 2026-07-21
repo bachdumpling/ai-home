@@ -5,6 +5,7 @@ import {
   createGenerationJob,
   findCachedScenario,
   getLeadBrief,
+  listIntakeArtifactUrls,
   insertRoomScenario,
   listStylePresets,
   saveAuditLog,
@@ -17,6 +18,7 @@ import { hashKey } from "@/lib/utils";
 
 const DEFAULT_PROMPT_VERSION = "v1";
 const MAX_RETRIES = 3;
+const SCENARIO_ENGINE_VERSION = "v2-real-image";
 
 function buildFloorplanDigest(source: {
   towerCode?: string;
@@ -30,7 +32,7 @@ function buildFloorplanDigest(source: {
 async function resolveStylePrompt(styleProfile: StyleProfile): Promise<{ prompt: string; version: string }> {
   if (!styleProfile.presetId) {
     return {
-      prompt: `Phong cach tong quat: ${styleProfile.freeTextEdits || "hien dai toi gian"}`,
+      prompt: `Phong cách tổng quát: ${styleProfile.freeTextEdits || "hiện đại tối giản"}`,
       version: DEFAULT_PROMPT_VERSION
     };
   }
@@ -40,13 +42,13 @@ async function resolveStylePrompt(styleProfile: StyleProfile): Promise<{ prompt:
 
   if (!preset) {
     return {
-      prompt: `Phong cach tu do: ${styleProfile.freeTextEdits || "hien dai"}`,
+      prompt: `Phong cách tự do: ${styleProfile.freeTextEdits || "hiện đại"}`,
       version: DEFAULT_PROMPT_VERSION
     };
   }
 
   return {
-    prompt: `${preset.promptTemplate}\nDieu chinh rieng: ${styleProfile.freeTextEdits}`,
+    prompt: `${preset.promptTemplate}\nĐiều chỉnh riêng: ${styleProfile.freeTextEdits}`,
     version: preset.promptVersion || DEFAULT_PROMPT_VERSION
   };
 }
@@ -59,7 +61,7 @@ export async function generateRoomScenarios(input: {
   const env = getEnv();
   const generationCount = await countScenarioGenerations(input.projectId);
   if (generationCount >= env.MAX_GENERATIONS_PER_PROJECT) {
-    throw new Error(`Vuot gioi han tao scenario tren moi project (${env.MAX_GENERATIONS_PER_PROJECT})`);
+    throw new Error(`Vượt giới hạn tạo scenario trên mỗi project (${env.MAX_GENERATIONS_PER_PROJECT})`);
   }
 
   const brief = await getLeadBrief(input.projectId);
@@ -72,11 +74,21 @@ export async function generateRoomScenarios(input: {
 
   const savedStyle = await upsertStyleProfile(input.projectId, input.styleProfile);
   const stylePromptMeta = await resolveStylePrompt(savedStyle);
+  const floorplanImageUrls = await listIntakeArtifactUrls(input.projectId, "floorplan");
 
   const results: RoomScenario[] = [];
 
   for (const roomType of input.roomTypes) {
-    const cacheKey = hashKey(`${roomType}|${JSON.stringify(savedStyle)}|${floorplanDigest}`);
+    const cacheKey = hashKey(
+      [
+        SCENARIO_ENGINE_VERSION,
+        env.MODEL_IMAGE_GENERATION,
+        env.GENERATE_IMAGE_MOCK ? "mock" : "real",
+        roomType,
+        JSON.stringify(savedStyle),
+        floorplanDigest
+      ].join("|")
+    );
     const cached = await findCachedScenario(input.projectId, roomType, cacheKey);
 
     if (cached) {
@@ -109,6 +121,7 @@ export async function generateRoomScenarios(input: {
           styleProfile: savedStyle,
           stylePrompt: stylePromptMeta.prompt,
           floorplanDigest,
+          floorplanImageUrls,
           lowResOnly: true
         });
 
@@ -166,7 +179,7 @@ export async function generateRoomScenarios(input: {
     }
 
     if (!completed) {
-      throw new Error(`Khong the tao render cho ${roomType}: ${lastError}`);
+      throw new Error(`Không thể tạo render cho ${roomType}: ${lastError}`);
     }
   }
 

@@ -46,6 +46,6 @@ export function calculateQuickEstimate(input: {
     rangeMin,
     rangeMax,
     disclaimerVi:
-      "Bao gia nhanh chi mang tinh uoc luong theo dien tich va goi lua chon. Gia cuoi cung se duoc chot sau khi xac nhan vat lieu, kich thuoc, hien trang va hang muc chi tiet."
+      "Báo giá nhanh chỉ mang tính ước lượng theo diện tích và gói lựa chọn. Giá cuối cùng sẽ được chốt sau khi xác nhận vật liệu, kích thước, hiện trạng và hạng mục chi tiết."
   };
 }

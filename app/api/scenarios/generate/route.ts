@@ -1,6 +1,7 @@
 import { ok, parseJson, toApiError } from "@/lib/api";
 import { generateRoomScenarios } from "@/lib/services/scenarios";
-import { saveAuditLog } from "@/lib/services/db";
+import { saveAuditLog, updateProjectStatus } from "@/lib/services/db";
+import { resolveAssetUrl } from "@/lib/services/storage";
 import { generateScenariosSchema } from "@/lib/validators";
 import { validateRoomTypes } from "@/lib/ai/gemini";
 import { ROOM_TYPES } from "@/lib/types";
@@ -26,7 +27,17 @@ export async function POST(request: Request) {
       }
     });
 
-    return ok(scenarios);
+    await updateProjectStatus(payload.projectId, "render");
+
+    const scenariosWithResolvedUrls = await Promise.all(
+      scenarios.map(async (scenario) => ({
+        ...scenario,
+        renderUrls: await Promise.all(scenario.renderUrls.map((url) => resolveAssetUrl(url))),
+        selectedRenderUrl: scenario.selectedRenderUrl ? await resolveAssetUrl(scenario.selectedRenderUrl) : scenario.selectedRenderUrl
+      }))
+    );
+
+    return ok(scenariosWithResolvedUrls);
   } catch (error) {
     return toApiError(error);
   }
